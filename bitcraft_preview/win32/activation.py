@@ -35,26 +35,19 @@ def _attach_and_focus(target_hwnd: int) -> bool:
     if foreground == target_hwnd:
         return True
 
-    target_thread = user32.GetWindowThreadProcessId(target_hwnd, None)
     foreground_thread = user32.GetWindowThreadProcessId(foreground, None)
     current_thread = kernel32.GetCurrentThreadId()
 
     attached_to_foreground = False
-    attached_to_target = False
 
     try:
         if foreground_thread and foreground_thread != current_thread:
             attached_to_foreground = bool(user32.AttachThreadInput(current_thread, foreground_thread, True))
 
-        if target_thread and target_thread != current_thread:
-            attached_to_target = bool(user32.AttachThreadInput(current_thread, target_thread, True))
-
+        # Never attach to the target: sharing its input queue with the old foreground window leaks mouse capture.
         user32.BringWindowToTop(target_hwnd)
         user32.SetForegroundWindow(target_hwnd)
-        user32.SetFocus(target_hwnd)
     finally:
-        if attached_to_target:
-            user32.AttachThreadInput(current_thread, target_thread, False)
         if attached_to_foreground:
             user32.AttachThreadInput(current_thread, foreground_thread, False)
 
